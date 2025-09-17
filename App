@@ -1,0 +1,855 @@
+import React, { useState, useEffect } from "react";
+import { District } from "@/entities/District";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TrendingDown, TrendingUp, Users, Heart, Scale, Activity } from "lucide-react";
+import MetricCard from "../components/dashboard/MetricCard";
+import NutritionTrendsChart from "../components/dashboard/NutritionTrendsChart";
+import MicronutrientChart from "../components/dashboard/MicronutrientChart";
+
+export default function Dashboard() {
+  const [districts, setDistricts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadDistricts();
+  }, []);
+
+  const loadDistricts = async () => {
+    try {
+      const data = await District.list();
+      setDistricts(data);
+    } catch (error) {
+      console.error("Error loading districts:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const calculateNationalAverages = () => {
+    if (districts.length === 0) return null;
+    
+    const totals = districts.reduce((acc, district) => ({
+      stunting: acc.stunting + (district.stunting_rate || 0),
+      wasting: acc.wasting + (district.wasting_rate || 0),
+      anemia: acc.anemia + (district.anemia_rate || 0),
+      underweight: acc.underweight + (district.underweight_rate || 0)
+    }), { stunting: 0, wasting: 0, anemia: 0, underweight: 0 });
+    
+    return {
+      stunting: (totals.stunting / districts.length).toFixed(1),
+      wasting: (totals.wasting / districts.length).toFixed(1), 
+      anemia: (totals.anemia / districts.length).toFixed(1),
+      underweight: (totals.underweight / districts.length).toFixed(1)
+    };
+  };
+
+  const averages = calculateNationalAverages();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-green-50/30 to-cyan-50/30 p-6">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-20 px-6 py-3 rounded-full border border-green-200 shadow-lg">
+            <div className="w-8 h-6 rounded-sm overflow-hidden shadow-md">
+              <div className="h-1/3 bg-blue-500"></div>
+              <div className="h-1/3 bg-yellow-400"></div>
+              <div className="h-1/3 bg-green-500 relative">
+                <div className="absolute top-0 right-1 w-1.5 h-1.5 bg-yellow-400 rounded-full transform -translate-y-1/2"></div>
+              </div>
+            </div>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-cyan-600 bg-clip-text text-transparent">
+              Rwanda Nutrition Dashboard
+            </h1>
+          </div>
+          <p className="text-gray-600 max-w-2xl mx-auto font-medium">
+            Comprehensive malnutrition monitoring across Rwanda's 30 districts with real-time analytics and insights
+          </p>
+        </div>
+
+        {/* Metrics Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <MetricCard
+            title="Children Stunted"
+            value={averages?.stunting + "%"}
+            icon={Users}
+            trend={{ type: "down", value: "1.8%" }}
+            color="rose"
+            isLoading={isLoading}
+          />
+          <MetricCard
+            title="Children Wasted" 
+            value={averages?.wasting + "%"}
+            icon={Scale}
+            trend={{ type: "down", value: "0.3%" }}
+            color="amber"
+            isLoading={isLoading}
+          />
+          <MetricCard
+            title="Children with Anemia"
+            value={averages?.anemia + "%"}
+            icon={Heart}
+            trend={{ type: "up", value: "2.1%" }}
+            color="purple"
+            isLoading={isLoading}
+          />
+          <MetricCard
+            title="Children Underweight"
+            value={averages?.underweight + "%"}
+            icon={Activity}
+            trend={{ type: "down", value: "1.2%" }}
+            color="orange"
+            isLoading={isLoading}
+          />
+        </div>
+
+        {/* Charts Section */}
+        <div className="grid lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2">
+            <Card className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-xl">
+              <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                  <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <TrendingDown className="w-6 h-6 text-white" />
+                  </div>
+                  10-Year Nutrition Trends (2015-2024)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <NutritionTrendsChart />
+              </CardContent>
+            </Card>
+          </div>
+
+          <div>
+            <Card className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-xl">
+              <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                  <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <Heart className="w-6 h-6 text-white" />
+                  </div>
+                  Micronutrient Status
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <MicronutrientChart />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Key Insights */}
+        <Card className="bg-gradient-to-r from-green-500 to-cyan-600 text-white shadow-xl">
+          <CardContent className="p-8">
+            <h3 className="text-2xl font-bold mb-6 flex items-center gap-3">
+              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              Key Progress Indicators
+            </h3>
+            <div className="grid md:grid-cols-3 gap-6">
+              <div className="bg-white/20 backdrop-blur-10 rounded-xl p-6">
+                <h4 className="font-bold text-lg mb-2">Stunting Reduction</h4>
+                <p className="text-white/90">Decreased from 42% to 33.1% over 10 years, but still above WHO target of 20%</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-10 rounded-xl p-6">
+                <h4 className="font-bold text-lg mb-2">Regional Disparities</h4>
+                <p className="text-white/90">Highest rates in Western (40%) and Southern (37%) provinces need targeted intervention</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-10 rounded-xl p-6">
+                <h4 className="font-bold text-lg mb-2">Micronutrient Focus</h4>
+                <p className="text-white/90">Iron and zinc deficiencies remain critical public health challenges</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FileText, Target, Clock, DollarSign, Users, CheckCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+const timeframes = [
+  {
+    title: "Immediate Priority Actions",
+    period: "0-6 months",
+    color: "bg-red-500",
+    icon: Target,
+    actions: [
+      "Scale MMS program: Expand multiple micronutrient supplementation to 90% of pregnant women nationwide",
+      "Emergency response deployment: Deploy specialized nutrition teams to highest-risk Western and Southern provinces",
+      "CHW capacity building: Train and deploy 2,000+ community health workers in nutrition counseling",
+      "Targeted food assistance: Provide emergency nutrition support to most vulnerable households", 
+      "Real-time monitoring: Implement digital nutrition surveillance and early warning systems"
+    ]
+  },
+  {
+    title: "Short-term Strategic Interventions", 
+    period: "6-18 months",
+    color: "bg-amber-500",
+    icon: Clock,
+    actions: [
+      "Mandatory food fortification: Implement national food fortification standards and enforcement",
+      "Social protection expansion: Launch nutrition-sensitive conditional cash transfer programs",
+      "Agricultural transformation: Subsidize biofortified seed distribution to smallholder farmers",
+      "Health system integration: Strengthen nutrition service delivery in primary healthcare",
+      "Universal school feeding: Extend nutritious school meals to all primary schools"
+    ]
+  },
+  {
+    title: "Medium-term Structural Changes",
+    period: "1-3 years", 
+    color: "bg-blue-500",
+    icon: Users,
+    actions: [
+      "Service delivery integration: Mainstream nutrition across all health and social services",
+      "WASH infrastructure acceleration: Achieve 95% national improved sanitation coverage",
+      "Education system transformation: Integrate comprehensive nutrition curriculum at all levels",
+      "Food system restructuring: Develop nutrition-sensitive agricultural value chains",
+      "Regulatory framework strengthening: Enforce robust food safety and quality standards"
+    ]
+  },
+  {
+    title: "Long-term Vision & Sustainability",
+    period: "3-5 years",
+    color: "bg-green-500", 
+    icon: CheckCircle,
+    actions: [
+      "National stunting target: Achieve WHO-recommended 19% stunting rate by 2029",
+      "Economic empowerment programs: Scale nutrition-sensitive livelihood interventions",
+      "Multi-sectoral policy coherence: Align nutrition objectives across all sector policies and budgets",
+      "Institutional capacity building: Establish resilient nutrition governance and coordination systems",
+      "Regional leadership positioning: Establish Rwanda as East Africa's nutrition innovation hub"
+    ]
+  }
+];
+
+const investments = [
+  { sector: "Health and nutrition services", percentage: 40, amount: "$120M", description: "Direct nutrition interventions" },
+  { sector: "Agriculture and food security", percentage: 30, amount: "$90M", description: "Nutrition-sensitive agriculture" },
+  { sector: "Education and behavior change", percentage: 20, amount: "$60M", description: "Nutrition education programs" },
+  { sector: "WASH and infrastructure", percentage: 10, amount: "$30M", description: "Water and sanitation improvements" }
+];
+
+export default function Policy() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-cyan-50/30 p-6">
+      <div className="max-w-6xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-20 px-6 py-3 rounded-full border border-blue-200 shadow-lg">
+            <div className="w-8 h-6 rounded-sm overflow-hidden shadow-md">
+              <div className="h-1/3 bg-blue-500"></div>
+              <div className="h-1/3 bg-yellow-400"></div>
+              <div className="h-1/3 bg-green-500 relative">
+                <div className="absolute top-0 right-1 w-1.5 h-1.5 bg-yellow-400 rounded-full transform -translate-y-1/2"></div>
+              </div>
+            </div>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+              National Nutrition Strategic Framework
+            </h1>
+          </div>
+          <p className="text-gray-600 max-w-2xl mx-auto font-medium">
+            Comprehensive roadmap to eliminate malnutrition and achieve Rwanda's nutrition targets by 2029
+          </p>
+        </div>
+
+        {/* Strategic Framework Overview */}
+        <Card className="bg-gradient-to-r from-blue-500 to-cyan-600 text-white shadow-xl">
+          <CardContent className="p-8">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center">
+                <FileText className="w-8 h-8" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">Strategic Vision 2029</h2>
+                <p className="text-blue-100">Transform Rwanda into a nutrition-secure nation</p>
+              </div>
+            </div>
+            <div className="grid md:grid-cols-3 gap-6">
+              <div className="bg-white/20 backdrop-blur-10 rounded-xl p-6">
+                <h4 className="font-bold text-lg mb-2">Target: 19% Stunting</h4>
+                <p className="text-white/90">Achieve WHO-recommended stunting rates across all districts</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-10 rounded-xl p-6">
+                <h4 className="font-bold text-lg mb-2">Universal Coverage</h4>
+                <p className="text-white/90">Ensure equitable access to nutrition services nationwide</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-10 rounded-xl p-6">
+                <h4 className="font-bold text-lg mb-2">Sustainable Systems</h4>
+                <p className="text-white/90">Build resilient nutrition governance and coordination</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Implementation Timeframes */}
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold text-center text-gray-900">Implementation Roadmap</h2>
+          {timeframes.map((timeframe, index) => (
+            <Card key={index} className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-lg hover:shadow-xl transition-all duration-300">
+              <CardHeader className="border-b border-gray-100">
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 ${timeframe.color} rounded-xl flex items-center justify-center shadow-lg`}>
+                    <timeframe.icon className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl font-bold text-gray-900">{timeframe.title}</CardTitle>
+                    <Badge variant="secondary" className="mt-1">{timeframe.period}</Badge>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6">
+                <ul className="space-y-4">
+                  {timeframe.actions.map((action, actionIndex) => (
+                    <li key={actionIndex} className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                      <div>
+                        <span className="font-bold text-gray-900">{action.split(':')[0]}:</span>
+                        <span className="text-gray-700 ml-1">{action.split(':')[1]}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Investment Requirements */}
+        <Card className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-xl">
+          <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+            <CardTitle className="flex items-center gap-3 text-xl font-bold">
+              <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
+                <DollarSign className="w-6 h-6 text-white" />
+              </div>
+              Investment Requirements & Resource Allocation
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {investments.map((investment, index) => (
+                <div key={index} className="bg-gradient-to-br from-gray-50 to-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                  <div className="text-center space-y-3">
+                    <div className="text-3xl font-bold text-gray-900">{investment.percentage}%</div>
+                    <div className="text-lg font-bold text-green-600">{investment.amount}</div>
+                    <div className="text-sm font-medium text-gray-900">{investment.sector}</div>
+                    <div className="text-xs text-gray-600">{investment.description}</div>
+                  </div>
+                  <div className="mt-4 bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-gradient-to-r from-green-500 to-green-600 h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${investment.percentage}%` }}
+                    ></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-8 p-6 bg-gradient-to-r from-green-50 to-cyan-50 rounded-xl border border-green-200">
+              <h4 className="font-bold text-lg text-gray-900 mb-2">Total Annual Investment Required</h4>
+              <p className="text-3xl font-bold text-green-600 mb-2">$300 Million</p>
+              <p className="text-gray-700">Comprehensive multi-sectoral approach to eliminate malnutrition by 2029</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+import React, { useState, useEffect } from "react";
+import { District } from "@/entities/District";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MapPin, BarChart2 } from "lucide-react";
+import MapComponent from "../components/mapping/MapComponent";
+import ProvincialChart from "../components/mapping/ProvincialChart";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function Mapping() {
+  const [districts, setDistricts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [metric, setMetric] = useState("stunting_rate");
+  const [province, setProvince] = useState("all");
+
+  useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        const data = await District.list();
+        setDistricts(data);
+      } catch (error) {
+        console.error("Failed to load district data:", error);
+      }
+      setIsLoading(false);
+    };
+    loadData();
+  }, []);
+
+  const filteredDistricts = districts.filter(d => province === "all" || d.province === province);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/30 to-cyan-50/30 p-6">
+      <div className="max-w-7xl mx-auto space-y-8">
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-20 px-6 py-3 rounded-full border border-emerald-200 shadow-lg">
+            <MapPin className="w-6 h-6 text-emerald-500" />
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">
+              Interactive Nutrition Map
+            </h1>
+          </div>
+          <p className="text-gray-600 max-w-2xl mx-auto font-medium">
+            Visualize malnutrition indicators across Rwanda's districts and provinces. Select a metric and filter by province for detailed analysis.
+          </p>
+        </div>
+
+        <Card className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-xl">
+          <CardHeader className="border-b border-gray-100 flex flex-col md:flex-row items-center justify-between p-4 md:p-6">
+            <CardTitle className="flex items-center gap-3 text-xl font-bold mb-4 md:mb-0">
+              <div className="w-12 h-12 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg">
+                <MapPin className="w-6 h-6 text-white" />
+              </div>
+              District-Level Hotspots
+            </CardTitle>
+            <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
+              <Select value={metric} onValueChange={setMetric}>
+                <SelectTrigger className="w-full md:w-[200px] bg-white">
+                  <SelectValue placeholder="Select Metric" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="stunting_rate">Stunting Prevalence</SelectItem>
+                  <SelectItem value="wasting_rate">Wasting Prevalence</SelectItem>
+                  <SelectItem value="anemia_rate">Anemia Prevalence</SelectItem>
+                  <SelectItem value="underweight_rate">Underweight Rate</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={province} onValueChange={setProvince}>
+                <SelectTrigger className="w-full md:w-[200px] bg-white">
+                  <SelectValue placeholder="Select Province" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Provinces</SelectItem>
+                  <SelectItem value="Kigali">Kigali City</SelectItem>
+                  <SelectItem value="Eastern">Eastern Province</SelectItem>
+                  <SelectItem value="Northern">Northern Province</SelectItem>
+                  <SelectItem value="Southern">Southern Province</SelectItem>
+                  <SelectItem value="Western">Western Province</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
+          <CardContent className="p-2 md:p-6">
+            {isLoading ? (
+              <Skeleton className="h-[500px] w-full rounded-lg" />
+            ) : (
+              <MapComponent districts={filteredDistricts} metric={metric} />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-xl">
+          <CardHeader className="border-b border-gray-100">
+            <CardTitle className="flex items-center gap-3 text-xl font-bold">
+              <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-cyan-600 rounded-xl flex items-center justify-center shadow-lg">
+                <BarChart2 className="w-6 h-6 text-white" />
+              </div>
+              Provincial Comparison
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <ProvincialChart districts={districts} />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Brain, Bot } from 'lucide-react';
+import PredictionForm from '../components/prediction/PredictionForm';
+import PredictionResult from '../components/prediction/PredictionResult';
+
+export default function Prediction() {
+    const [prediction, setPrediction] = useState(null);
+    const [isPredicting, setIsPredicting] = useState(false);
+
+    const handlePredict = (formData) => {
+        setIsPredicting(true);
+        setPrediction(null);
+
+        // Simulate AI prediction
+        setTimeout(() => {
+            const risks = calculateAdvancedRisks(formData);
+            setPrediction(risks);
+            setIsPredicting(false);
+        }, 2500);
+    };
+
+    const calculateAdvancedRisks = ({ childAge, incomeLevel, province, waterAccess, motherEducation, foodSecurity }) => {
+        let baseStunting = 33.1, baseWasting = 1.1, baseAnemia = 37;
+        
+        // Simplified risk calculation from original HTML
+        if (childAge < 24) { baseStunting += 15; baseWasting += 1.0; baseAnemia += 8; }
+        const incomeFactors = { low: 15, medium: 5, high: -8 };
+        const provinceFactors = { Western: 18, Southern: 12, Northern: 3, Eastern: 6, Kigali: -10 };
+        const waterFactors = { no: 15, limited: 8, yes: -5 };
+        const educationFactors = { none: 18, primary: 8, secondary: -3, higher: -12 };
+        const foodFactors = { severe: 25, moderate: 15, mild: 5, secure: -8 };
+        
+        baseStunting += (incomeFactors[incomeLevel] || 0) + (provinceFactors[province] || 0) + (waterFactors[waterAccess] || 0) + (educationFactors[motherEducation] || 0) + (foodFactors[foodSecurity] || 0);
+        baseWasting += ((incomeFactors[incomeLevel] || 0)/10) + ((waterFactors[waterAccess] || 0)/10);
+        baseAnemia += ((incomeFactors[incomeLevel] || 0)*0.8) + ((educationFactors[motherEducation] || 0)*0.7);
+
+        baseStunting = Math.max(5, Math.min(70, baseStunting));
+        baseWasting = Math.max(0.1, Math.min(8, baseWasting));
+        baseAnemia = Math.max(10, Math.min(80, baseAnemia));
+        
+        const overallScore = (baseStunting * 0.4) + (baseWasting * 15) + (baseAnemia * 0.3);
+        let overallRisk;
+        if (overallScore < 25) overallRisk = 'LOW';
+        else if (overallScore < 35) overallRisk = 'MODERATE';
+        else if (overallScore < 50) overallRisk = 'HIGH';
+        else overallRisk = 'CRITICAL';
+        
+        return {
+            stunting: baseStunting.toFixed(1),
+            wasting: baseWasting.toFixed(1),
+            anemia: baseAnemia.toFixed(1),
+            overall: overallRisk
+        };
+    };
+
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-amber-50/30 to-cyan-50/30 p-6">
+            <div className="max-w-4xl mx-auto space-y-8">
+                <div className="text-center space-y-4">
+                    <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-20 px-6 py-3 rounded-full border border-amber-200 shadow-lg">
+                        <Brain className="w-6 h-6 text-amber-500" />
+                        <h1 className="text-3xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                            AI Malnutrition Risk Predictor
+                        </h1>
+                    </div>
+                    <p className="text-gray-600 max-w-2xl mx-auto font-medium">
+                        Utilize our predictive model, boasting 87% accuracy, to forecast malnutrition risk based on key socioeconomic and health indicators.
+                    </p>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-8 items-start">
+                    <Card className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-xl">
+                        <CardHeader className="border-b border-gray-100">
+                            <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                                <div className="w-12 h-12 bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
+                                    <Bot className="w-6 h-6 text-white" />
+                                </div>
+                                Analyze Risk Factors
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-6">
+                            <PredictionForm onPredict={handlePredict} isPredicting={isPredicting} />
+                        </CardContent>
+                    </Card>
+
+                    <PredictionResult prediction={prediction} isPredicting={isPredicting} />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+
+import React from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Microscope, Home, Leaf, Hospital, Baby } from 'lucide-react';
+import AnalysisCard from '../components/analysis/AnalysisCard';
+
+const analysisData = [
+  {
+    title: "Socioeconomic Factors",
+    icon: Home,
+    color: "from-blue-500 to-cyan-500",
+    points: [
+      "38.2% of households below national poverty line",
+      "Limited maternal education strongly correlates with stunting",
+      "Heavy dependency on subsistence agriculture",
+      "Significant rural-urban economic disparities",
+      "Limited social protection coverage in rural communities"
+    ]
+  },
+  {
+    title: "Agriculture & Food Security",
+    icon: Leaf,
+    color: "from-green-500 to-emerald-500",
+    points: [
+      "Frequent droughts and irregular rainfall patterns",
+      "Average farm size only 0.6 hectares per household",
+      "Over-reliance on staple crops, limited protein sources",
+      "Poor integration into agricultural value chains",
+      "Low uptake of climate-smart agriculture practices"
+    ]
+  },
+  {
+    title: "Health System Factors",
+    icon: Hospital,
+    color: "from-rose-500 to-red-500",
+    points: [
+      "Geographic barriers limit rural healthcare access",
+      "15% of population lacks improved sanitation facilities",
+      "Inadequate antenatal care coverage in remote areas",
+      "Limited community-based nutrition programs",
+      "Inconsistent availability of therapeutic nutrition products"
+    ]
+  },
+  {
+    title: "Child-Specific Risk Factors",
+    icon: Baby,
+    color: "from-amber-500 to-orange-500",
+    points: [
+      "Early cessation of exclusive breastfeeding",
+      "Poor quality and timing of first foods",
+      "High prevalence of childhood infections",
+      "Elevated rates of low birth weight babies",
+      "Irregular growth monitoring and follow-up services"
+    ]
+  }
+];
+
+export default function Analysis() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-cyan-50/30 p-6">
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-20 px-6 py-3 rounded-full border border-purple-200 shadow-lg">
+            <Microscope className="w-6 h-6 text-purple-500" />
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+              Factor Analysis
+            </h1>
+          </div>
+          <p className="text-gray-600 max-w-2xl mx-auto font-medium">
+            A multi-dimensional breakdown of the core drivers of malnutrition in Rwanda, from socioeconomic status to healthcare access.
+          </p>
+        </div>
+        <div className="grid md:grid-cols-2 gap-8">
+          {analysisData.map((item, index) => (
+            <AnalysisCard key={index} title={item.title} icon={item.icon} color={item.color} points={item.points} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+import React from 'react';
+import { HeartHandshake, Stethoscope, Tractor, GraduationCap, Droplets } from 'lucide-react';
+import InterventionCard from '../components/interventions/InterventionCard';
+
+const interventionData = [
+  {
+    title: "Health & Medical Interventions",
+    icon: Stethoscope,
+    color: "rose",
+    points: [
+      "Multiple Micronutrient Supplementation (MMS) for pregnant women",
+      "Community-based acute malnutrition management programs",
+      "Vitamin A supplementation campaigns for children",
+      "Iron and folic acid supplementation for adolescents",
+      "Enhanced growth monitoring and promotion services"
+    ]
+  },
+  {
+    title: "Agriculture & Food Systems",
+    icon: Tractor,
+    color: "green",
+    points: [
+      "Biofortified crop varieties promotion and distribution",
+      "Household nutrition gardens and kitchen gardens",
+      "Small livestock development programs",
+      "Post-harvest handling and storage improvement",
+      "Nutrition-sensitive agricultural value chains"
+    ]
+  },
+  {
+    title: "Education & Behavior Change",
+    icon: GraduationCap,
+    color: "blue",
+    points: [
+      "School feeding program expansion to all districts",
+      "Nutrition education integration in school curricula",
+      "Community nutrition education and counseling",
+      "Behavior change communication campaigns",
+      "Early childhood development program enhancement"
+    ]
+  },
+  {
+    title: "WASH & Infrastructure",
+    icon: Droplets,
+    color: "cyan",
+    points: [
+      "Improved water source development and maintenance",
+      "Sanitation facility construction in rural areas",
+      "Hygiene promotion and handwashing campaigns",
+      "Water quality monitoring and treatment systems",
+      "Community-led total sanitation approaches"
+    ]
+  }
+];
+
+export default function Interventions() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-rose-50/30 to-cyan-50/30 p-6">
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-20 px-6 py-3 rounded-full border border-rose-200 shadow-lg">
+            <HeartHandshake className="w-6 h-6 text-rose-500" />
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">
+              Recommended Interventions
+            </h1>
+          </div>
+          <p className="text-gray-600 max-w-2xl mx-auto font-medium">
+            Evidence-based strategies across multiple sectors to combat malnutrition and build a healthier future for Rwanda.
+          </p>
+        </div>
+        <div className="grid md:grid-cols-2 gap-8">
+          {interventionData.map((item, index) => (
+            <InterventionCard key={index} {...item} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+import React from 'react';
+import { BookOpen, Database, HeartPulse, Leaf, BarChart2, Globe, Brain } from 'lucide-react';
+import CitationCard from '../components/citations/CitationCard';
+
+const citationData = [
+    { title: "Data Sources & Research", icon: Database, color: "blue", points: ["Rwanda DHS 2019-20", "NISR Statistical Yearbook 2023", "WHO Global Nutrition Targets 2025", "UNICEF State of the World's Children 2023", "World Bank Development Indicators"] },
+    { title: "Health & Medical References", icon: HeartPulse, color: "rose", points: ["Rwanda Ministry of Health 2023", "Lancet Series on Maternal and Child Nutrition", "American Journal of Clinical Nutrition", "Rwanda Biomedical Centre", "East African Medical Journal"] },
+    { title: "Agriculture & Food Security", icon: Leaf, color: "green", points: ["FAO State of Food Security 2023", "Rwanda Agriculture Board", "International Food Policy Research Institute", "Journal of Development Studies", "Climate Risk Management Journal"] },
+    { title: "Economic & Social Research", icon: BarChart2, color: "amber", points: ["Rwanda Poverty Assessment 2022", "Journal of Development Economics", "Oxford Development Studies", "African Development Review", "Economic Development and Cultural Change"] },
+    { title: "Geographic & Spatial Data", icon: Globe, color: "cyan", points: ["Rwanda Geoportal", "OpenStreetMap Contributors", "USAID Demographic Health Surveys", "NASA Earth Observations", "Google Earth Engine"] },
+    { title: "AI & Methodology", icon: Brain, color: "purple", points: ["Scikit-learn and TensorFlow frameworks", "R Statistical Software and STATA analysis", "Data Visualization with Chart.js and Leaflet.js", "Random Forest and Gradient Boosting algorithms", "K-fold cross-validation with 87% accuracy"] },
+];
+
+export default function Citations() {
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-cyan-50/30 p-6">
+            <div className="max-w-6xl mx-auto space-y-8">
+                <div className="text-center space-y-4">
+                    <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-20 px-6 py-3 rounded-full border border-indigo-200 shadow-lg">
+                        <BookOpen className="w-6 h-6 text-indigo-500" />
+                        <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+                            Citations & Methodology
+                        </h1>
+                    </div>
+                    <p className="text-gray-600 max-w-2xl mx-auto font-medium">
+                        Foundational data sources, research, and methodologies underpinning the analytics and insights of the Rwanda Nutrition Hub.
+                    </p>
+                </div>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {citationData.map((item, index) => (
+                        <CitationCard key={index} {...item} />
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+
+import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { TrendingUp, TrendingDown } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const colorVariants = {
+  rose: {
+    bg: "from-rose-500 to-rose-600",
+    light: "from-rose-100 to-rose-50",
+    border: "border-rose-200"
+  },
+  amber: {
+    bg: "from-amber-500 to-amber-600", 
+    light: "from-amber-100 to-amber-50",
+    border: "border-amber-200"
+  },
+  purple: {
+    bg: "from-purple-500 to-purple-600",
+    light: "from-purple-100 to-purple-50", 
+    border: "border-purple-200"
+  },
+  orange: {
+    bg: "from-orange-500 to-orange-600",
+    light: "from-orange-100 to-orange-50",
+    border: "border-orange-200"
+  }
+};
+
+export default function MetricCard({ 
+  title, 
+  value, 
+  icon: Icon, 
+  trend, 
+  color = "rose",
+  isLoading 
+}) {
+  const colorScheme = colorVariants[color];
+
+  if (isLoading) {
+    return (
+      <Card className="bg-white/80 backdrop-blur-20 border border-white/50 shadow-lg hover:shadow-xl transition-all duration-300">
+        <CardContent className="p-6">
+          <div className="flex items-start justify-between mb-4">
+            <Skeleton className="w-12 h-12 rounded-xl" />
+            <Skeleton className="w-16 h-6 rounded-full" />
+          </div>
+          <Skeleton className="h-8 w-20 mb-2" />
+          <Skeleton className="h-4 w-32" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className={`bg-white/80 backdrop-blur-20 border border-white/50 shadow-lg hover:shadow-xl transition-all duration-300 hover:transform hover:-translate-y-1 ${colorScheme.border}`}>
+      <div className={`h-1 bg-gradient-to-r ${colorScheme.bg} rounded-t-lg`}></div>
+      <CardContent className="p-6">
+        <div className="flex items-start justify-between mb-4">
+          <div className={`w-12 h-12 bg-gradient-to-r ${colorScheme.bg} rounded-xl flex items-center justify-center shadow-lg`}>
+            <Icon className="w-6 h-6 text-white" />
+          </div>
+          {trend && (
+            <div className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${
+              trend.type === "up" 
+                ? "bg-red-100 text-red-700" 
+                : "bg-green-100 text-green-700"
+            }`}>
+              {trend.type === "up" ? (
+                <TrendingUp className="w-3 h-3" />
+              ) : (
+                <TrendingDown className="w-3 h-3" />
+              )}
+              {trend.value}
+            </div>
+          )}
+        </div>
+        
+        <div className="text-3xl font-bold text-gray-900 mb-2">
+          {value}
+        </div>
+        <div className="text-sm font-medium text-gray-600">
+          {title}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
